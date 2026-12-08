@@ -2,345 +2,415 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Маршруты Покачи</title>
 <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1b2a41">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: Arial, Helvetica, sans-serif; background: #ffffff; }
-  #bar { background: #253341; padding: 6px 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  #bar .title { color: #fff; font-weight: bold; font-size: 15px; margin-right: 6px; }
-  #bar button { background: #3b4a5c; color: #fff; border: 0; border-radius: 4px; padding: 7px 12px; font-size: 13px; cursor: pointer; }
-  #bar button.active { background: #e67e22; }
-  #bar input, #bar select { padding: 5px 6px; border-radius: 4px; border: 0; font-size: 13px; }
-  #bar .lbl { color: #cfd8dc; font-size: 12px; }
-  #tempBox { display: none; align-items: center; gap: 4px; }
-  #wrap { display: flex; height: calc(100vh - 44px); }
-  #stage { flex: 1; position: relative; overflow: hidden; }
-  #panel { position: absolute; top: 8px; right: 8px; width: 280px; background: #fff; border: 1px solid #dfe3e8;
-           border-radius: 8px; padding: 10px 12px; font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,.12); display: none; }
-  #panel h3 { font-size: 14px; margin-bottom: 6px; }
-  #panel .row { margin: 3px 0; }
-  #panel .adv { background: #fff4e0; border-radius: 6px; padding: 6px 8px; margin: 6px 0; }
-  #panel .warn { background: #fdeaea; color: #b03030; border-radius: 6px; padding: 6px 8px; margin: 6px 0; font-weight: bold; }
-  #panel a.btn { display: block; text-align: center; background: #e67e22; color: #fff; text-decoration: none;
-                 border-radius: 6px; padding: 8px; margin-top: 6px; font-weight: bold; }
-  #legend { position: absolute; left: 8px; bottom: 8px; background: rgba(255,255,255,.95); border: 1px solid #dfe3e8;
-            border-radius: 8px; padding: 8px 10px; font-size: 12px; }
-  #legend .sw { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 4px; }
-  svg { display: block; width: 100%; height: 100%; }
-  .edge { stroke: #9fb3c8; stroke-width: 2.5; }
-  .edge.on { stroke: #e67e22; stroke-width: 5; }
-  .edge.walkonly { stroke: #e0b93c; stroke-dasharray: 7 5; }
-  .edge.walkonly.on { stroke: #e67e22; stroke-dasharray: none; }
-  .elabel { font-size: 10.5px; fill: #556; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
-  .node { cursor: pointer; }
-  .nlabel { font-size: 12.5px; fill: #1c2b39; font-weight: bold; paint-order: stroke; stroke: #fff; stroke-width: 3.5px; text-anchor: middle; }
-  #err { position: absolute; top: 10px; left: 10px; background: #fdeaea; color: #b03030; border: 1px solid #e0a0a0;
-         border-radius: 6px; padding: 8px 12px; font-size: 13px; max-width: 70%; display: none; }
+ *{box-sizing:border-box}
+ html,body{margin:0;height:100%;background:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1b2a41}
+ header{background:#1b2a41;color:#fff;padding:6px 10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+ .brand{font-weight:700;font-size:16px;white-space:nowrap}
+ .btn{background:#33475e;color:#fff;border:0;border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer}
+ .btn:hover{background:#41597a}
+ .btn.on{background:#ff6d00}
+ .btn.warn:hover{background:#c62828}
+ header select,header input[type=number]{border:0;border-radius:8px;padding:7px 6px;font-size:13px}
+ header input[type=number]{width:64px}
+ .lbl{font-size:12px;opacity:.85}
+ main{display:flex;height:calc(100% - 52px)}
+ #wrap{flex:1;position:relative;overflow:hidden}
+ svg{width:100%;height:100%;display:block;touch-action:none;cursor:default}
+ #info{width:300px;flex:none;border-left:1px solid #dde3ea;background:#f7f9fb;padding:12px;overflow:auto;font-size:14px}
+ #info h3{margin:0 0 8px;font-size:15px}
+ .row{margin:6px 0;line-height:1.45}
+ .big{font-size:17px;font-weight:700}
+ .note{background:#fff3cd;border:1px solid #f0c36d;border-radius:8px;padding:8px;margin:8px 0}
+ .note.red{background:#fdecea;border-color:#f5b5ae;color:#b71c1c}
+ .taxi{display:block;background:#ff6d00;color:#fff;text-align:center;text-decoration:none;font-weight:700;border-radius:10px;padding:11px 8px;margin:10px 0 4px;font-size:15px}
+ .taxi:hover{background:#e65100}
+ .apps{font-size:12px;color:#546e7a;margin:4px 0}
+ .apps a{color:#1565c0}
+ .hint{color:#546e7a;font-size:13px}
+ .wx{background:#243b58;border-radius:10px;padding:6px 10px;font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer}
+ .wx b{font-size:15px}
+ .wx small{opacity:.75}
+ #errbar{position:fixed;left:0;right:0;bottom:0;background:#b71c1c;color:#fff;padding:10px 14px;font-size:13px;z-index:99;display:none}
+ .toolbar2{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+ @media (max-width:800px){
+   #info{width:220px;font-size:12px;padding:8px}
+   .btn{padding:6px 8px;font-size:11px}
+   .brand{font-size:13px}
+ }
 </style>
 </head>
 <body>
-<div id="bar">
-  <span class="title">&#128205; Маршруты Покачи</span>
-  <button id="mRoute" class="active">Маршрут</button>
-  <button id="mEdit">Правка</button>
-  <button id="bAddNode">+ Точка</button>
-  <button id="bAddEdge">+ Связь</button>
-  <button id="bDel">Удалить</button>
-  <select id="season"><option value="summer">Лето</option><option value="winter">Зима</option></select>
-  <span id="tempBox"><span class="lbl">Температура:</span> <input id="temp" type="number" value="-25" style="width:52px"> °C</span>
-  <span class="lbl">Цена:</span> <input id="price" type="number" value="150" style="width:56px"> <span class="lbl">₽ · ожид.</span>
-  <input id="wait" type="number" value="5" style="width:44px"> <span class="lbl">мин</span>
-  <button id="bFile">&#128190; Файл</button>
-  <button id="bLoad">Загрузить</button>
-  <button id="bReset">Сброс</button>
-  <input id="fileInput" type="file" accept=".json" style="display:none">
-</div>
-<div id="wrap">
-  <div id="stage">
-    <svg id="svg" viewBox="0 0 1280 780" preserveAspectRatio="xMidYMid meet"></svg>
-    <div id="panel"></div>
-    <div id="err"></div>
-    <div id="legend">
-      <div><span class="sw" style="background:#9fb3c8"></span>связь (не на маршруте)</div>
-      <div><span class="sw" style="background:#e67e22"></span>маршрут</div>
-      <div>&#128205; клик по двум точкам — маршрут</div>
-    </div>
-  </div>
-</div>
+<header>
+ <div class="brand">🚶 Маршруты Покачи</div>
+ <div class="toolbar2">
+  <button class="btn on" id="mRoute">Маршрут</button>
+  <button class="btn" id="mAdd">+ Точка</button>
+  <button class="btn" id="mEdge">+ Связь</button>
+  <button class="btn" id="mEdit">Правка</button>
+  <button class="btn warn" id="mDel">Удалить</button>
+ </div>
+ <div class="toolbar2">
+  <select id="season"><option value="s">Лето</option><option value="w">Зима</option></select>
+  <span id="tempBox" style="display:none;align-items:center;gap:4px" class="lbl">🌡<input type="range" id="temp" min="-45" max="0" step="1" style="width:90px"><b id="tempVal">−25°</b></span>
+  <span class="lbl"><input type="number" id="price" value="150" min="0"> ₽ · ожид. <b id="waitLbl">5</b> мин</span>
+  <button class="btn" id="btnSave">📁 Файл</button>
+  <button class="btn" id="btnLoad">Загрузить</button>
+  <button class="btn warn" id="btnReset">Сброс</button>
+ </div>
+ <div class="wx" id="wx" title="Нажмите, чтобы обновить погоду">🌡 <b>…</b> <small>Покачи</small></div>
+ <input type="file" id="fileIn" accept=".json" style="display:none">
+</header>
+<main>
+ <div id="wrap"><svg id="cv" viewBox="0 0 1660 950" preserveAspectRatio="xMidYMid meet"></svg></div>
+ <aside id="info"></aside>
+</main>
+<div id="errbar"></div>
 <script>
-var DATA = {"nodes": [{"name": "ДОМ (Мира, 1)", "type": "дом", "x": 100, "y": 90}, {"name": "Аптека «Планета здоровья»", "type": "магазин", "x": 100, "y": 220}, {"name": "Озон", "type": "выдача", "x": 305, "y": 70}, {"name": "ТЦ «Рустам»", "type": "тц", "x": 460, "y": 110}, {"name": "Вайлдберриз", "type": "выдача", "x": 455, "y": 235}, {"name": "Администрация города", "type": "официальный", "x": 625, "y": 65}, {"name": "Школа №2", "type": "школа", "x": 760, "y": 105}, {"name": "Бассейн «Дельфин»", "type": "спорт", "x": 760, "y": 240}, {"name": "ВТБ", "type": "банк", "x": 895, "y": 65}, {"name": "ДК «Октябрь»", "type": "культура", "x": 1000, "y": 105}, {"name": "Церковь", "type": "религия", "x": 1095, "y": 65}, {"name": "Больница", "type": "медицина", "x": 1210, "y": 100}, {"name": "Кафе «Друзья»", "type": "кафе", "x": 320, "y": 545}, {"name": "Кафе «Барракуда»", "type": "кафе", "x": 290, "y": 660}, {"name": "Магнит «Югра»", "type": "магазин", "x": 510, "y": 485}, {"name": "КСК «Нефтяник»", "type": "спорт", "x": 655, "y": 545}, {"name": "Сбербанк", "type": "банк", "x": 800, "y": 565}, {"name": "ТЦ «Монетка»", "type": "тц", "x": 930, "y": 480}, {"name": "Магнит «Север»", "type": "магазин", "x": 340, "y": 425}, {"name": "Городской музей", "type": "культура", "x": 530, "y": 330}, {"name": "ФОК «Сибиряк»", "type": "спорт", "x": 700, "y": 425}, {"name": "Школа №1", "type": "школа", "x": 455, "y": 720}, {"name": "Школа искусств", "type": "культура", "x": 610, "y": 735}, {"name": "Мечеть", "type": "религия", "x": 775, "y": 735}, {"name": "Ледовый дворец «Кристалл»", "type": "спорт", "x": 925, "y": 720}, {"name": "Магнит на ул. Ленина", "type": "магазин", "x": 1090, "y": 470}, {"name": "Школа №4", "type": "школа", "x": 1190, "y": 595}, {"name": "Парк «Тёплый берег»", "type": "парк", "x": 205, "y": 350}, {"name": "Сквер «Таёжный»", "type": "парк", "x": 705, "y": 640}], "edges": [[0, 1, 30, 1, 1], [1, 2, 250, 3, 4], [2, 3, 150, 2, 3], [3, 4, 30, 1, 1], [3, 5, 100, 1, 2], [5, 6, 150, 2, 3], [6, 7, 80, 1, 1], [7, 8, 200, 2, 3], [8, 9, 150, 2, 3], [9, 10, 150, 2, 3], [10, 11, 400, 5, 7], [12, 13, 30, 1, 1], [12, 14, 100, 1, 2], [14, 15, 600, 7, 10], [15, 16, 120, 1, 2], [16, 17, 250, 3, 4], [18, 19, 100, 1, 2], [19, 20, 350, 4, 6], [21, 22, 250, 3, 4], [22, 23, 150, 2, 3], [23, 24, 150, 2, 3], [25, 26, 400, 5, 7], [0, 27, 500, 6, 9], [27, 28, 600, 7, 10], [28, 15, 300, 4, 5], [18, 25, 300, 4, 5], [19, 3, 400, 5, 7], [20, 10, 450, 5, 8], [26, 20, 500, 6, 9], [21, 6, 700, 8, 12], [22, 9, 500, 6, 9], [23, 10, 400, 5, 7], [24, 11, 400, 5, 7], [14, 6, 400, 5, 7], [2, 12, 350, 4, 6], [3, 12, 450, 5, 8], [17, 11, 300, 4, 5]]};
+var DATA = {"nodes":[{"n":"ДОМ (Мира, 1)","x":300,"y":150,"c":"#e53935","lab":"t"},{"n":"Аптека «Планета здоровья»","x":300,"y":265,"c":"#1e88e5","lab":"b"},{"n":"Озон","x":460,"y":150,"c":"#8e24aa","lab":"t"},{"n":"ТЦ «Рустам»","x":605,"y":155,"c":"#00acc1","lab":"t"},{"n":"Вайлдберриз","x":665,"y":263,"c":"#8e24aa","lab":"b"},{"n":"Администрация города","x":760,"y":158,"c":"#757575","lab":"t"},{"n":"Школа №2","x":895,"y":155,"c":"#fb8c00","lab":"t"},{"n":"Бассейн «Дельфин»","x":885,"y":262,"c":"#43a047","lab":"b"},{"n":"ВТБ","x":1030,"y":158,"c":"#1e88e5","lab":"t"},{"n":"ДК «Октябрь»","x":1135,"y":158,"c":"#8e24aa","lab":"t"},{"n":"Церковь","x":1220,"y":158,"c":"#6d4c41","lab":"t"},{"n":"Больница","x":1370,"y":160,"c":"#e91e63","lab":"t"},{"n":"Кафе «Друзья»","x":540,"y":632,"c":"#ff7043","lab":"b"},{"n":"Кафе «Барракуда»","x":630,"y":707,"c":"#ff7043","lab":"b"},{"n":"Магнит «Югра»","x":700,"y":632,"c":"#43a047","lab":"b"},{"n":"КСК «Нефтяник»","x":1010,"y":622,"c":"#43a047","lab":"b"},{"n":"Сбербанк","x":1145,"y":660,"c":"#1e88e5","lab":"b"},{"n":"ТЦ «Монетка»","x":1235,"y":560,"c":"#00acc1","lab":"t"},{"n":"Магнит «Север»","x":485,"y":408,"c":"#43a047","lab":"b"},{"n":"Городской музей","x":665,"y":488,"c":"#8e24aa","lab":"b"},{"n":"ФОК «Сибиряк»","x":870,"y":498,"c":"#43a047","lab":"b"},{"n":"Школа №1","x":740,"y":845,"c":"#fdd835","lab":"b"},{"n":"Школа искусств","x":925,"y":845,"c":"#fb8c00","lab":"b"},{"n":"Мечеть","x":1080,"y":845,"c":"#6d4c41","lab":"b"},{"n":"Ледовый дворец «Кристалл»","x":1225,"y":845,"c":"#00acc1","lab":"b"},{"n":"Магнит на ул. Ленина","x":1350,"y":477,"c":"#43a047","lab":"l"},{"n":"Школа №4","x":1310,"y":660,"c":"#fb8c00","lab":"b"},{"n":"Парк «Тёплый берег»","x":370,"y":343,"c":"#2e7d32","lab":"b"},{"n":"Сквер «Таёжный»","x":855,"y":710,"c":"#2e7d32","lab":"b"}],"edges":[{"a":0,"b":1,"mt":30,"s":1,"w":1,"wt":5,"r":1},{"a":1,"b":2,"mt":250,"s":3,"w":4,"wt":5,"r":1},{"a":2,"b":3,"mt":150,"s":2,"w":3,"wt":5,"r":1},{"a":3,"b":4,"mt":30,"s":1,"w":1,"wt":5,"r":1},{"a":3,"b":5,"mt":100,"s":1,"w":2,"wt":5,"r":1},{"a":5,"b":6,"mt":150,"s":2,"w":3,"wt":5,"r":1},{"a":6,"b":7,"mt":80,"s":1,"w":1,"wt":5,"r":1},{"a":7,"b":8,"mt":200,"s":1,"w":2,"wt":5,"r":1},{"a":8,"b":9,"mt":150,"s":2,"w":3,"wt":5,"r":1},{"a":9,"b":10,"mt":150,"s":2,"w":3,"wt":5,"r":1},{"a":10,"b":11,"mt":380,"s":4,"w":6,"wt":5,"r":1},{"a":12,"b":13,"mt":30,"s":1,"w":1,"wt":5,"r":0},{"a":12,"b":14,"mt":100,"s":1,"w":2,"wt":5,"r":1},{"a":14,"b":15,"mt":600,"s":7,"w":10,"wt":5,"r":2},{"a":15,"b":16,"mt":120,"s":1,"w":2,"wt":5,"r":1},{"a":16,"b":17,"mt":250,"s":3,"w":4,"wt":5,"r":1},{"a":18,"b":19,"mt":100,"s":1,"w":2,"wt":5,"r":1},{"a":19,"b":20,"mt":350,"s":4,"w":6,"wt":5,"r":2},{"a":21,"b":22,"mt":250,"s":3,"w":4,"wt":5,"r":1},{"a":22,"b":23,"mt":150,"s":2,"w":3,"wt":5,"r":1},{"a":23,"b":24,"mt":150,"s":2,"w":3,"wt":5,"r":1},{"a":25,"b":26,"mt":40,"s":1,"w":2,"wt":5,"r":1},{"a":0,"b":27,"mt":500,"s":6,"w":9,"wt":5,"r":2},{"a":27,"b":28,"mt":600,"s":7,"w":10,"wt":5,"r":2},{"a":28,"b":15,"mt":300,"s":4,"w":5,"wt":5,"r":1},{"a":18,"b":25,"mt":300,"s":4,"w":5,"wt":5,"r":3},{"a":19,"b":3,"mt":400,"s":5,"w":7,"wt":5,"r":1},{"a":20,"b":10,"mt":450,"s":5,"w":8,"wt":5,"r":1},{"a":26,"b":20,"mt":500,"s":6,"w":9,"wt":5,"r":2},{"a":21,"b":6,"mt":200,"s":2,"w":3,"wt":5,"r":2},{"a":22,"b":9,"mt":500,"s":6,"w":9,"wt":5,"r":3},{"a":23,"b":10,"mt":600,"s":7,"w":10,"wt":5,"r":2},{"a":24,"b":11,"mt":650,"s":7,"w":10,"wt":5,"r":2},{"a":14,"b":6,"mt":400,"s":5,"w":7,"wt":5,"r":2},{"a":2,"b":12,"mt":350,"s":4,"w":6,"wt":5,"r":1},{"a":3,"b":12,"mt":450,"s":5,"w":8,"wt":5,"r":1},{"a":17,"b":11,"mt":800,"s":10,"w":14,"wt":5,"r":4}]};
 
-var COLORS = {дом:"#e74c3c",магазин:"#2e86c1",выдача:"#8e44ad",тц:"#16a085",кафе:"#e67e22",
-  банк:"#27ae60",официальный:"#7f8c8d",школа:"#d4ac0d",культура:"#c0397b",религия:"#6d4c41",
-  спорт:"#1e8449",медицина:"#e91e63",парк:"#145a32",другое:"#607d8b"};
-
-var svg = document.getElementById('svg');
-var NS = 'http://www.w3.org/2000/svg';
-var panel = document.getElementById('panel');
-var errBox = document.getElementById('err');
-var mode = 'route';           // route | edit | addNode | addEdge | del
-var sel = [];                 // выбранные точки
-var nodes = DATA.nodes.slice();
-var edges = DATA.edges.map(function(e){return {a:e[0],b:e[1],m:e[2],s:e[3],w:e[4]};});
-var lastPath = null;          // {nodes:[i...], edges:[idx...]}
-
-function showErr(msg){ errBox.textContent = msg; errBox.style.display = msg ? 'block' : 'none'; }
-if (!nodes || !nodes.length) { showErr('Ошибка: в данных нет точек'); }
-
-/* ---------- хранение ---------- */
-function save(){ try{ localStorage.setItem('pokachi_graph_v3', JSON.stringify({nodes:nodes,edges:edges})); }catch(e){} }
-function loadSaved(){
-  try{
-    var raw = localStorage.getItem('pokachi_graph_v3');
-    if(raw){ var d = JSON.parse(raw); if(d.nodes&&d.edges){ nodes=d.nodes; edges=d.edges; } }
-  }catch(e){}
+/* ---------- состояние ---------- */
+var STORE = 'pokachi_routes_v9';
+function defState(){
+  return {nodes: DATA.nodes.map(function(n){return {n:n.n,x:n.x,y:n.y,c:n.c,lab:n.lab};}),
+          edges: DATA.edges.map(function(e){return {a:e.a,b:e.b,mt:e.mt,s:e.s,w:e.w,wt:e.wt,r:e.r};}),
+          season:'s', temp:-25, price:150, sel:[]};
 }
-loadSaved();
+var S;
+try{ S = JSON.parse(localStorage.getItem(STORE)) || defState(); }catch(e){ S = defState(); }
+if(!S || !S.nodes || !S.nodes.length) S = defState();
+function save(){ try{ localStorage.setItem(STORE, JSON.stringify(S)); }catch(e){} }
 
-/* ---------- граф: Дейкстра ---------- */
-function dijkstra2(src,dst,weight){
-  var n = nodes.length, INF = 1e18;
-  var g = nodes.map(function(){return [];});
-  edges.forEach(function(e,i){
-    if(e.a>=n||e.b>=n) return;
-    g[e.a].push([e.b,weight(e,i),i]);
-    g[e.b].push([e.a,weight(e,i),i]);
-  });
-  var dist=new Array(n).fill(INF), prev=new Array(n).fill(-1), prevE=new Array(n).fill(-1), used=new Array(n).fill(false);
-  dist[src]=0;
-  for(var step=0; step<n; step++){
-    var v=-1,best=INF;
-    for(var i=0;i<n;i++) if(!used[i]&&dist[i]<best){best=dist[i];v=i;}
-    if(v<0||v===dst) break;
-    used[v]=true;
-    g[v].forEach(function(rec){
-      if(dist[v]+rec[1] < dist[rec[0]]){ dist[rec[0]]=dist[v]+rec[1]; prev[rec[0]]=v; prevE[rec[0]]=rec[2]; }
+/* ---------- утилиты ---------- */
+function $(id){ return document.getElementById(id); }
+function svgEl(t, at){ var e = document.createElementNS('http://www.w3.org/2000/svg', t);
+  for(var k in at) e.setAttribute(k, at[k]); return e; }
+function labelOffset(n){
+  if(n.lab==='t') return [0,-16,'middle'];
+  if(n.lab==='l') return [-14,4,'end'];
+  return [0,24,'middle'];
+}
+
+/* ---------- поиск кратчайшего пути ---------- */
+function adjList(){
+  var a = S.nodes.map(function(){return [];});
+  S.edges.forEach(function(e,i){ a[e.a].push([e.b,i]); a[e.b].push([e.a,i]); });
+  return a;
+}
+function dijkstra(src, wfun){
+  var a = adjList(), dist = {}, prev = {}, pq = [[0,src]], done = {};
+  dist[src] = 0;
+  while(pq.length){
+    pq.sort(function(x,y){return x[0]-y[0];});
+    var top = pq.shift(), d = top[0], u = top[1];
+    if(done[u]) continue; done[u] = 1;
+    a[u].forEach(function(pr){
+      var v = pr[0], i = pr[1], w = wfun(i);
+      if(w == null) return;
+      var nd = d + w;
+      if(dist[v] === undefined || nd < dist[v]){ dist[v] = nd; prev[v] = [u,i]; pq.push([nd,v]); }
     });
   }
-  if(dist[dst]>=INF) return null;
-  var pn=[],pe=[],cur=dst;
-  while(cur!==-1){ pn.push(cur); if(prevE[cur]>=0) pe.push(prevE[cur]); cur=prev[cur]; }
-  pn.reverse(); pe.reverse();
-  return {nodes:pn, edges:pe, cost:dist[dst]};
+  return {dist:dist, prev:prev};
+}
+function pathEdges(p, src, dst){
+  var out = [], u = dst;
+  if(p.dist[dst] === undefined) return null;
+  while(u !== src){ out.push(p.prev[u][1]); u = p.prev[u][0]; }
+  return out.reverse();
 }
 
-/* ---------- сезон и температура ---------- */
-function walkFactor(){
-  if(seasonSel.value!=='winter') return 1;
-  var t = parseFloat(tempInput.value);
-  if(isNaN(t)) t = -25;
-  if(t <= -30) return 1.25;
-  if(t < -20) return 1.1;
-  return 1;
-}
-function walkMinutes(e){
-  var base = (seasonSel.value==='winter') ? e.w : e.s;
-  return base * walkFactor();
-}
-function taxiTrip(meters){
-  if(meters<=500) return 1;
-  if(meters<=1200) return 2;
-  if(meters<=2000) return 3;
-  if(meters<=3000) return 4;
-  return 5;
-}
-function taxiTotal(src,dst){
-  var r = dijkstra2(src,dst,function(e){ return e.m; });
-  if(!r) return null;
-  return {min: parseInt(waitInput.value,10) + taxiTrip(r.cost), meters: r.cost};
+/* ---------- температура и множители ---------- */
+function tempFactor(t){ if(t > -20) return 1; if(t > -30) return 1.1; return 1.25; }
+function walkMinutes(e, season, temp){
+  var base = (season==='w') ? e.w : e.s;
+  if(season!=='w') return base;
+  return Math.ceil(base * tempFactor(temp));
 }
 
 /* ---------- отрисовка ---------- */
-var layerE, layerEL, layerN;
-function el(tag, attrs){
-  var x = document.createElementNS(NS, tag);
-  for(var k in attrs) x.setAttribute(k, attrs[k]);
-  return x;
-}
-function draw(){
-  while(svg.firstChild) svg.removeChild(svg.firstChild);
-  layerE = el('g',{}); layerEL = el('g',{}); layerN = el('g',{});
-  svg.appendChild(layerE); svg.appendChild(layerEL); svg.appendChild(layerN);
-
-  var pathE = (lastPath && lastPath.edges) ? lastPath.edges : [];
-  edges.forEach(function(e,i){
-    var A=nodes[e.a], B=nodes[e.b];
-    if(!A||!B) return;
-    var ln = el('line',{x1:A.x,y1:A.y,x2:B.x,y2:B.y,
-      class:'edge'+(pathE.indexOf(i)>=0?' on':'')+((e.s===999)?' walkonly':'')});
-    ln.dataset.i = i;
-    layerE.appendChild(ln);
-    var mx=(A.x+B.x)/2, my=(A.y+B.y)/2;
-    var dx=B.x-A.x, dy=B.y-A.y, L=Math.sqrt(dx*dx+dy*dy)||1;
-    var ox=-dy/L*8, oy=dx/L*8;
-    var t = el('text',{x:mx+ox, y:my+oy, class:'elabel', 'text-anchor':'middle'});
+var sel = [], curMode = 'route', drag = null;
+function render(highE, highN){
+  var cv = $('cv');
+  while(cv.firstChild) cv.removeChild(cv.firstChild);
+  var hs = {}; (highE||[]).forEach(function(i){hs[i]=1;});
+  var hn = {}; (highN||[]).forEach(function(i){hn[i]=1;});
+  S.edges.forEach(function(e,i){
+    var A = S.nodes[e.a], B = S.nodes[e.b];
+    var line = svgEl('line', {x1:A.x,y1:A.y,x2:B.x,y2:B.y,
+      stroke: hs[i] ? '#ff6d00' : '#b0bec5', 'stroke-width': hs[i] ? 5 : 3, 'stroke-linecap':'round'});
+    line.style.cursor = 'pointer';
+    line.dataset.edge = i;
+    cv.appendChild(line);
+    var mx = (A.x+B.x)/2, my = (A.y+B.y)/2;
+    var t = svgEl('text', {x:mx, y:my-6, 'text-anchor':'middle', 'font-size':'12', fill:'#455a64'});
     t.textContent = e.s + '|' + e.w;
-    layerEL.appendChild(t);
+    t.setAttribute('paint-order','stroke'); t.setAttribute('stroke','#fff'); t.setAttribute('stroke-width','4');
+    t.style.pointerEvents = 'none';
+    cv.appendChild(t);
   });
-  nodes.forEach(function(nd,i){
-    if(!nd) return;
-    var c = el('circle',{cx:nd.x, cy:nd.y, r:9, fill:COLORS[nd.type]||COLORS['другое'],
-      stroke: (sel.indexOf(i)>=0 ? '#1c2b39' : '#fff'), 'stroke-width': (sel.indexOf(i)>=0?3:2), class:'node'});
-    c.dataset.i = i;
-    layerN.appendChild(c);
-    var t = el('text',{x:nd.x, y:nd.y+24, class:'nlabel'});
-    t.textContent = nd.name;
-    t.dataset.i = i;
-    layerN.appendChild(t);
+  S.nodes.forEach(function(n,i){
+    var c = svgEl('circle', {cx:n.x, cy:n.y, r: hn[i] ? 12 : 9, fill:n.c,
+      stroke: hn[i] ? '#1b2a41' : '#fff', 'stroke-width': hn[i] ? 3 : 2});
+    c.dataset.node = i; c.style.cursor = 'pointer';
+    cv.appendChild(c);
+    var off = labelOffset(n);
+    var t = svgEl('text', {x:n.x+off[0], y:n.y+off[1], 'text-anchor':off[2], 'font-size':'13.5', 'font-weight':'600', fill:'#1b2a41'});
+    t.textContent = n.n;
+    t.setAttribute('paint-order','stroke'); t.setAttribute('stroke','#fff'); t.setAttribute('stroke-width','4');
+    t.dataset.node = i; t.style.cursor = 'pointer';
+    cv.appendChild(t);
   });
 }
 
-/* ---------- выбор маршрута ---------- */
-function selectNode(i){
-  if(mode!=='route') return;
-  if(sel.length===2){ sel=[]; lastPath=null; panel.style.display='none'; }
-  sel.push(i);
-  if(sel.length===2){
-    var src=sel[0], dst=sel[1];
-    var r = dijkstra2(src,dst,walkMinutes);
-    if(!r){ panel.style.display='block'; panel.innerHTML='<h3>Маршрут не найден</h3><div class="row">Между этими объектами нет связи. Добавьте связь в режиме «+ Связь».</div>'; lastPath=null; draw(); return; }
-    lastPath = r;
-    var tx = taxiTotal(src,dst);
-    var price = parseInt(priceInput.value,10)||0;
-    var names = r.nodes.map(function(i){return nodes[i].name;});
-    var walk = Math.round(r.cost);
-    var html = '<h3>&#128664; ' + names[0] + ' &#8594; ' + names[names.length-1] + '</h3>';
-    html += '<div class="row">&#128694; Пешком: <b>' + walk + ' мин</b>';
-    if(seasonSel.value==='winter') html += ' (при ' + tempInput.value + ' °C)';
-    html += '</div>';
-    if(tx){
-      var tcost = tx.min;
-      html += '<div class="row">&#128661; Такси: <b>' + tcost + ' мин</b> · ' + price + ' ₽ (ожид. ' + waitInput.value + ' + поездка ' + (tx.min-parseInt(waitInput.value,10)) + ')</div>';
-      if(walk < tcost){
-        html += '<div class="adv">Быстрее <b>пешком</b> — на ' + (tcost-walk) + ' мин.</div>';
-      } else if(tcost < walk){
-        html += '<div class="adv">Быстрее <b>на такси</b> — на ' + (walk-tcost) + ' мин.</div>';
-        html += '<a class="btn" href="https://avtoliga.org/ru" target="_blank">Вызвать такси — АвтоЛига</a>';
-      } else {
-        html += '<div class="adv">Время одинаковое — выбор за вами.</div>';
-      }
+/* ---------- панель расчёта ---------- */
+function fmtTemp(t){ return (t>0?'+':'−') + Math.abs(t) + '°C'; }
+function taxiInfo(a, b){
+  var p = dijkstra(a, function(i){ return S.edges[i].r; });
+  if(p.dist[b] === undefined) return null;
+  var pes = pathEdges(p, a, b);
+  var ride = p.dist[b];
+  var wait = pes.length ? S.edges[pes[0]].wt : 0;
+  return {pes:pes, ride:ride, wait:wait, total: wait + ride};
+}
+function showRoute(a, b){
+  var A = S.nodes[a], B = S.nodes[b];
+  S.sel = [a, b];
+  var pw = dijkstra(a, function(i){ return walkMinutes(S.edges[i], S.season, S.temp); });
+  var pe = pathEdges(pw, a, b);
+  var html = '<h3>' + A.n + ' → ' + B.n + '</h3>';
+  if(!pe){ $('info').innerHTML = html + '<div class="hint">Пути нет — точки не соединены.</div>'; render([], []); return; }
+  var walk = pw.dist[b];
+  var meters = 0; pe.forEach(function(i){ meters += S.edges[i].mt; });
+  var tx = taxiInfo(a, b);
+  var t = S.temp, f = tempFactor(t);
+  var wint = S.season === 'w';
+  html += '<div class="row">🚶 <b>Пешком:</b> ' + (wint ? walk + ' мин <span class="hint">(зимой, ' + fmtTemp(t) + (f>1 ? ', ×' + f : '') + ')</span>' : walk + ' мин (летом)');
+  html += '<br><span class="hint">расстояние ≈ ' + meters + ' м</span></div>';
+  var verdict;
+  if(tx){
+    if(tx.ride === 0){
+      verdict = '<div class="note">Совсем рядом — такси не требуется, идите пешком.</div>';
+      html += '<div class="row">🚕 <b>Такси:</b> не требуется <span class="hint">(жд ' + tx.wait + ' + поездка 0)</span></div>' + verdict;
+      $('info').innerHTML = html; render(pe, [a,b]); save(); return;
     }
-    if(seasonSel.value==='winter'){
-      var t = parseFloat(tempInput.value);
-      if(!isNaN(t) && t<=-30 && walk>7){
-        html += '<div class="warn">&#10071; При ' + t + ' °C очень холодно. Пешком ' + walk + ' мин — лучше вызвать такси!</div>';
-        html += '<a class="btn" href="https://avtoliga.org/ru" target="_blank">Вызвать такси — АвтоЛига</a>';
-      }
-    }
-    html += '<div class="row" style="color:#67727e; font-size:11.5px; margin-top:6px">Путь: ' + names.join(' → ') + '</div>';
-    panel.innerHTML = html;
-    panel.style.display='block';
+    html += '<div class="row">🚕 <b>Такси:</b> ожидание ' + tx.wait + ' мин + поездка ' + tx.ride + ' мин = <b>' + tx.total + ' мин</b> · ' + S.price + ' ₽</div>';
+    var d = walk - tx.total;
+    if(d > 0) verdict = '<div class="note">Быстрее на такси — экономия ' + d + ' мин.</div>';
+    else if(d < 0) verdict = '<div class="note" style="background:#e8f5e9;border-color:#a5d6a7">Быстрее пешком — экономия ' + (-d) + ' мин.</div>';
+    else verdict = '<div class="note">Время одинаковое — как удобнее.</div>';
+  } else {
+    html += '<div class="row">🚕 Такси: маршрут недоступен</div>';
+    verdict = '';
   }
-  draw();
+  if(wint && t <= -30 && walk > 7){
+    verdict = '<div class="note red">⚠️ Очень холодно (' + fmtTemp(t) + '). Пешком ' + walk + ' мин — <b>лучше вызвать такси.</b></div>';
+  }
+  html += verdict;
+  html += '<a class="taxi" href="https://avtoliga.org/ru" target="_blank" rel="noopener">🚕 Вызвать такси — АвтоЛига</a>';
+  html += '<div class="apps">Приложение «АвтоЛига»: <a href="https://www.rustore.ru/catalog/app/ru.x_cab" target="_blank" rel="noopener">RuStore</a> · <a href="https://play.google.com/store/apps/details?id=ru.x_cab&amp;hl=ru" target="_blank" rel="noopener">Google Play</a></div>';
+  $('info').innerHTML = html;
+  render(pe, [a,b]);
+  save();
+}
+function home(){
+  $('info').innerHTML = '<h3>Как пользоваться</h3>' +
+    '<div class="row">Кликните две точки — приложение покажет маршрут, время пешком и на такси.</div>' +
+    '<div class="row">Переключатель <b>Лето/Зима</b>: зимой учитывается температура — чем холоднее, тем дольше идти, а при ' + fmtTemp(-30) + ' и ниже приложение советует вызвать такси.</div>' +
+    '<div class="row">Цифры на линиях: «лето|зима» из таблицы замеров.</div>' +
+    '<div class="row hint">«+ Точка», «+ Связь», «Правка», «Удалить» — редактор схемы. Всё сохраняется автоматически.</div>';
+  render([], []);
 }
 
-/* ---------- взаимодействие ---------- */
-svg.addEventListener('click', function(ev){
-  try{
-    var target = ev.target;
-    if(mode==='addNode'){
-      var pt = svg.getBoundingClientRect();
-      var sx = (ev.clientX-pt.left)/pt.width*1280, sy=(ev.clientY-pt.top)/pt.height*780;
-      var name = prompt('Название объекта:');
-      if(!name) return;
-      nodes.push({name:name, type:'другое', x:Math.round(sx), y:Math.round(sy)});
-      save(); draw(); return;
-    }
-    if(target.classList && target.classList.contains('node')){
-      var i = parseInt(target.dataset.i,10);
-      if(mode==='del'){
-        if(confirm('Удалить «'+nodes[i].name+'»?')){
-          edges = edges.filter(function(e){return e.a!==i && e.b!==i;});
-          nodes.splice(i,1);
-          edges.forEach(function(e){ if(e.a>i)e.a--; if(e.b>i)e.b--; });
-          sel=[]; lastPath=null; panel.style.display='none';
-          save(); draw();
-        }
-        return;
-      }
-      if(mode==='addEdge'){
-        if(addEdgePick===null){ addEdgePick=i; showErr('Теперь выберите вторую точку связи'); }
-        else {
-          if(addEdgePick!==i){
-            var s = prompt('Сколько минут пешком ЛЕТОМ?');
-            if(s!==null && s!==''){
-              var sm = parseInt(s,10)||5;
-              edges.push({a:addEdgePick,b:i,m:sm*83,s:sm,w:Math.ceil(sm*1.4)});
-              save();
-            }
-          }
-          addEdgePick=null; showErr(''); draw();
-        }
-        return;
-      }
-      selectNode(i);
-    }
-  }catch(e){ showErr('Ошибка: '+e.message); }
-});
-/* перетаскивание в режиме правки */
-var dragIdx=-1;
-svg.addEventListener('pointerdown', function(ev){
-  if(mode!=='edit') return;
-  if(ev.target.classList && ev.target.classList.contains('node')){ dragIdx=parseInt(ev.target.dataset.i,10); ev.preventDefault(); }
-});
-svg.addEventListener('pointermove', function(ev){
-  if(dragIdx<0) return;
-  var pt = svg.getBoundingClientRect();
-  var sx=(ev.clientX-pt.left)/pt.width*1280, sy=(ev.clientY-pt.top)/pt.height*780;
-  nodes[dragIdx].x=Math.round(sx); nodes[dragIdx].y=Math.round(sy);
-  draw(); save();
-});
-svg.addEventListener('pointerup', function(){ dragIdx=-1; });
+/* ---------- погода ---------- */
+var WCODE = {0:'ясно',1:'малообл.',2:'облачно',3:'пасмурно',45:'туман',48:'изморозь',
+ 51:'морось',53:'морось',55:'морось',61:'дождь',63:'дождь',65:'дождь',66:'лед. дождь',67:'лед. дождь',
+ 71:'снег',73:'снег',75:'снег',77:'снежные зёрна',80:'ливень',81:'ливень',82:'ливень',
+ 85:'снегопад',86:'снегопад',95:'гроза',96:'гроза',99:'гроза'};
+function updWeather(){
+  var box = $('wx');
+  box.innerHTML = '🌡 <b>…</b> <small>обновляю…</small>';
+  fetch('https://api.open-meteo.com/v1/forecast?latitude=61.742&longitude=75.627&current=temperature_2m,wind_speed_10m,weather_code&timezone=Asia%2FYekaterinburg')
+   .then(function(r){ return r.json(); })
+   .then(function(j){
+      var t = Math.round(j.current.temperature_2m),
+          wnd = Math.round(j.current.wind_speed_10m),
+          w = WCODE[j.current.weather_code] || '';
+      box.innerHTML = '🌡 <b>' + fmtTemp(t) + '</b> <small>' + w + ', ветер ' + wnd + ' м/с · Покачи ⟳</small>';
+      if(S.season === 'w'){ $('temp').value = Math.max(-45, Math.min(0, t)); S.temp = t; $('tempVal').textContent = fmtTemp(t); recalc(); }
+   })
+   .catch(function(){ box.innerHTML = '🌡 <b>нет сети</b> <small>Покачи ⟳</small>'; });
+}
+$('wx').addEventListener('click', updWeather);
 
-var addEdgePick = null;
+/* ---------- режимы и события ---------- */
 function setMode(m){
-  mode=m;
-  document.getElementById('mRoute').className = (m==='route'?'active':'');
-  document.getElementById('mEdit').className = (m==='edit'?'active':'');
-  document.getElementById('bAddNode').className = (m==='addNode'?'active':'');
-  document.getElementById('bAddEdge').className = (m==='addEdge'?'active':'');
-  document.getElementById('bDel').className = (m==='del'?'active':'');
-  if(m!=='addEdge'){ addEdgePick=null; showErr(''); }
+  curMode = m; sel = []; S.sel = [];
+  ['mRoute','mAdd','mEdge','mEdit','mDel'].forEach(function(id){ $(id).classList.remove('on'); });
+  $({route:'mRoute',add:'mAdd',edge:'mEdge',edit:'mEdit',del:'mDel'}[m]).classList.add('on');
+  $('info').innerHTML = m==='add' ? '<h3>+ Точка</h3><div class="hint">Кликните по белому полю — там появится новый объект.</div>'
+    : m==='edge' ? '<h3>+ Связь</h3><div class="hint">Кликните две точки, затем введите минуты: лето, зима, метры, поездка на такси.</div>'
+    : m==='edit' ? '<h3>Правка</h3><div class="hint">Тяните точки мышью или пальцем — расположение сохранится.</div>'
+    : m==='del' ? '<h3>Удалить</h3><div class="hint">Кликните точку или связь, чтобы удалить её.</div>' : '';
+  render([], []);
 }
-document.getElementById('mRoute').onclick = function(){ setMode('route'); };
-document.getElementById('mEdit').onclick  = function(){ setMode('edit'); };
-document.getElementById('bAddNode').onclick = function(){ setMode('addNode'); };
-document.getElementById('bAddEdge').onclick = function(){ setMode('addEdge'); showErr('Выберите первую точку связи'); };
-document.getElementById('bDel').onclick = function(){ setMode('del'); showErr('Кликните точку, которую удалить'); };
+$('mRoute').onclick = function(){ setMode('route'); home(); };
+$('mAdd').onclick   = function(){ setMode('add'); };
+$('mEdge').onclick  = function(){ setMode('edge'); };
+$('mEdit').onclick  = function(){ setMode('edit'); };
+$('mDel').onclick   = function(){ setMode('del'); };
 
-var seasonSel = document.getElementById('season');
-var tempInput = document.getElementById('temp');
-var priceInput = document.getElementById('price');
-var waitInput = document.getElementById('wait');
-seasonSel.onchange = function(){
-  document.getElementById('tempBox').style.display = (seasonSel.value==='winter') ? 'inline-flex' : 'none';
-  if(sel.length===2){ var s=sel[0]; sel=[s]; lastPath=null; panel.style.display='none'; }
-  draw();
-};
-tempInput.oninput = function(){ if(lastPath) { sel=[sel[0]]; lastPath=null; panel.style.display='none'; draw(); } };
+function nodeAt(x, y){
+  for(var i = S.nodes.length - 1; i >= 0; i--){
+    var n = S.nodes[i], dx = x - n.x, dy = y - n.y;
+    if(dx*dx + dy*dy <= 18*18) return i;
+  }
+  return -1;
+}
+function edgeAt(x, y){
+  var best = -1, bd = 12;
+  S.edges.forEach(function(e, i){
+    var A = S.nodes[e.a], B = S.nodes[e.b];
+    var vx = B.x - A.x, vy = B.y - A.y, L2 = vx*vx + vy*vy;
+    var t = L2 ? ((x - A.x)*vx + (y - A.y)*vy) / L2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    var px = A.x + t*vx, py = A.y + t*vy;
+    var d = Math.hypot(x - px, y - py);
+    if(d < bd){ bd = d; best = i; }
+  });
+  return best;
+}
+function toSvg(ev){
+  var r = $('cv').getBoundingClientRect();
+  return [(ev.clientX - r.left) * 1660 / r.width, (ev.clientY - r.top) * 950 / r.height];
+}
+var edgePick = -1;
+$('cv').addEventListener('pointerdown', function(ev){
+  var p = toSvg(ev), x = p[0], y = p[1];
+  if(curMode === 'edit'){
+    var i = nodeAt(x, y);
+    if(i >= 0){ drag = i; $('cv').setPointerCapture(ev.pointerId); }
+    return;
+  }
+  if(curMode === 'add'){
+    if(nodeAt(x, y) >= 0) return;
+    var name = prompt('Название объекта:');
+    if(!name) return;
+    var colors = ['#e53935','#1e88e5','#43a047','#8e24aa','#fb8c00','#00acc1','#6d4c41','#757575'];
+    S.nodes.push({n:name, x:Math.round(x), y:Math.round(y), c:colors[S.nodes.length % colors.length], lab:'b'});
+    save(); render([], []);
+    return;
+  }
+  if(curMode === 'edge'){
+    var n1 = nodeAt(x, y);
+    if(n1 < 0) return;
+    if(sel.length === 0){ sel = [n1]; render([], sel); return; }
+    if(sel[0] === n1){ sel = []; render([], []); return; }
+    var a = sel[0], b = n1; sel = [];
+    var mt = prompt('Метры по прямой связи:', '200'); if(mt === null) return;
+    var s  = prompt('Пешком ЛЕТОМ, мин:', '3');      if(s === null) return;
+    var w  = prompt('Пешком ЗИМОЙ, мин:', '4');      if(w === null) return;
+    var r  = prompt('Поездка на ТАКСИ, мин:', '1');  if(r === null) return;
+    S.edges.push({a:a, b:b, mt:+mt||0, s:+s||1, w:+w||1, wt:5, r:Math.max(0, +r||0)});
+    save(); render([], []);
+    $('info').innerHTML = '<h3>Связь добавлена</h3><div class="hint">Ожидание такси — 5 минут (стандарт).</div>';
+    return;
+  }
+  if(curMode === 'del'){
+    var ni = nodeAt(x, y);
+    if(ni >= 0){
+      if(!confirm('Удалить точку «' + S.nodes[ni].n + '» и все её связи?')) return;
+      S.edges = S.edges.filter(function(e){ return e.a !== ni && e.b !== ni; });
+      S.edges.forEach(function(e){ if(e.a > ni) e.a--; if(e.b > ni) e.b--; });
+      S.nodes.splice(ni, 1);
+      save(); home(); return;
+    }
+    var ei = edgeAt(x, y);
+    if(ei >= 0){
+      if(!confirm('Удалить связь «' + S.nodes[S.edges[ei].a].n + ' — ' + S.nodes[S.edges[ei].b].n + '»?')) return;
+      S.edges.splice(ei, 1);
+      save(); home(); return;
+    }
+    return;
+  }
+  /* маршрут */
+  var nn = nodeAt(x, y);
+  if(nn < 0){ return; }
+  if(sel.length === 0){ sel = [nn]; render([], sel); return; }
+  if(sel.length === 1){
+    if(sel[0] === nn){ sel = []; render([], []); return; }
+    showRoute(sel[0], nn); sel = [sel[0]];
+    return;
+  }
+  sel = [nn]; render([], sel);
+});
+$('cv').addEventListener('pointermove', function(ev){
+  if(curMode !== 'edit' || drag === null) return;
+  var p = toSvg(ev);
+  S.nodes[drag].x = Math.max(15, Math.min(1645, Math.round(p[0])));
+  S.nodes[drag].y = Math.max(15, Math.min(935, Math.round(p[1])));
+  render([], [drag]);
+});
+$('cv').addEventListener('pointerup', function(){ if(drag !== null){ drag = null; save(); } });
 
-document.getElementById('bFile').onclick = function(){
-  var blob = new Blob([JSON.stringify({nodes:nodes,edges:edges},null,1)],{type:'application/json'});
-  var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='pokachi_graph.json'; a.click();
+/* ---------- управление ---------- */
+function recalc(){
+  if(S.sel && S.sel.length === 2) showRoute(S.sel[0], S.sel[1]);
+}
+$('season').onchange = function(){
+  S.season = this.value;
+  $('tempBox').style.display = S.season === 'w' ? 'inline-flex' : 'none';
+  if(S.season === 'w') updWeather(); else recalc();
 };
-document.getElementById('bLoad').onclick = function(){ document.getElementById('fileInput').click(); };
-document.getElementById('fileInput').onchange = function(ev){
-  var f = ev.target.files[0]; if(!f) return;
+$('temp').oninput = function(){
+  S.temp = +this.value; $('tempVal').textContent = fmtTemp(S.temp); recalc(); save();
+};
+$('price').oninput = function(){ S.price = +this.value || 0; recalc(); save(); };
+$('btnSave').onclick = function(){
+  var blob = new Blob([JSON.stringify(S, null, 1)], {type:'application/json'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'marshruty_pokachi.json'; a.click();
+};
+$('btnLoad').onclick = function(){ $('fileIn').click(); };
+$('fileIn').onchange = function(){
+  var f = this.files[0]; if(!f) return;
   var rd = new FileReader();
-  rd.onload = function(){ try{ var d=JSON.parse(rd.result); if(d.nodes&&d.edges){ nodes=d.nodes; edges=d.edges; save(); draw(); } }catch(e){ showErr('Файл не читается'); } };
+  rd.onload = function(){
+    try{
+      var j = JSON.parse(rd.result);
+      if(j.nodes && j.edges){ S = j; save(); home(); }
+      else alert('В файле нет узлов и связей.');
+    }catch(e){ alert('Не удалось прочитать файл.'); }
+  };
   rd.readAsText(f);
 };
-document.getElementById('bReset').onclick = function(){
-  if(!confirm('Вернуть исходные данные?')) return;
-  nodes = DATA.nodes.slice();
-  edges = DATA.edges.map(function(e){return {a:e[0],b:e[1],m:e[2],s:e[3],w:e[4]};});
-  sel=[]; lastPath=null; panel.style.display='none';
-  save(); draw();
+$('btnReset').onclick = function(){
+  if(!confirm('Вернуть исходную схему из таблицы? Ваши изменения будут потеряны.')) return;
+  S = defState(); save(); home();
 };
 
-draw();
+/* ---------- страховка: показываем ошибки на экране ---------- */
+function showErr(msg){
+  var b = $('errbar'); b.style.display = 'block';
+  b.textContent = 'Ошибка приложения: ' + msg;
+}
+window.addEventListener('error', function(e){ showErr(e.message); });
+window.addEventListener('unhandledrejection', function(e){ showErr(e.reason); });
+
+/* ---------- запуск ---------- */
+$('season').value = S.season;
+$('tempBox').style.display = S.season === 'w' ? 'inline-flex' : 'none';
+$('temp').value = S.temp; $('tempVal').textContent = fmtTemp(S.temp);
+$('price').value = S.price;
+home();
+if(S.season === 'w') updWeather();
+if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
+  navigator.serviceWorker.register('sw.js').catch(function(){});
+}
 </script>
 </body>
 </html>
