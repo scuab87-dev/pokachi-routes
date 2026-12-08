@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Маршруты Покачи</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--panel:#fff;--accent:#e8590c}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:#f2f4f7}
+#bar{background:#1f2d3d;color:#fff;padding:6px 8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;position:sticky;top:0;z-index:1000}
+#bar .title{font-weight:700;margin-right:8px;font-size:14px}
+button{border:0;border-radius:8px;padding:7px 10px;font-size:13px;cursor:pointer;background:#39516d;color:#fff}
+button.on{background:var(--accent)}
+button.act{background:#2e7d32}
+input,select{border:0;border-radius:6px;padding:6px;font-size:13px;width:64px}
+#wait,#price{width:58px}
+label{font-size:12px;opacity:.9}
+#map{position:absolute;inset:44px 0 0 0}
+#legend{position:absolute;left:8px;bottom:8px;background:rgba(255,255,255,.95);border-radius:10px;padding:8px 10px;font-size:12px;z-index:800;line-height:1.7;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.sw{display:inline-block;width:20px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+#panel{position:absolute;top:52px;right:8px;z-index:900;width:280px;max-width:calc(100vw - 16px);background:var(--panel);border-radius:12px;padding:12px;box-shadow:0 4px 16px rgba(0,0,0,.25);display:none;font-size:14px}
+#panel h3{font-size:15px;margin-bottom:8px}
+#panel .row{display:flex;justify-content:space-between;padding:3px 0}
+#panel .big{font-size:20px;font-weight:700}
+#verdict{margin:8px 0;padding:8px;border-radius:8px;font-weight:600}
+#verdict.walk{background:#e6f4ea;color:#1b5e20}
+#verdict.taxi{background:#fff3e0;color:#b25000}
+.taxibtns{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.taxibtns a{text-align:center;background:#c62828;color:#fff;text-decoration:none;padding:9px;border-radius:8px;font-weight:600;font-size:13px}
+.taxibtns a.store{background:#39516d}
+@media(max-width:600px){#panel{left:8px;right:8px;width:auto;top:auto;bottom:8px}}
+#msg{position:absolute;top:52px;left:50%;transform:translateX(-50%);background:#1f2d3d;color:#fff;padding:8px 14px;border-radius:20px;font-size:13px;z-index:950;display:none}
+.leaflet-container{font:inherit}
+.pin{display:flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;font-weight:700;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.pinsel{border-color:#e8590c;box-shadow:0 0 0 3px rgba(232,89,12,.6)}
+</style>
+</head>
+<body>
+<div id="bar">
+ <span class="title">🗺 Покачи</span>
+ <button data-m="route" class="on">Маршрут</button>
+ <button data-m="add">+ Точка</button>
+ <button data-m="conn">+ Связь</button>
+ <button data-m="edit">Правка</button>
+ <button data-m="del">Удалить</button>
+ <select id="season"><option value="s">Лето</option><option value="w">Зима</option></select>
+ <label>₽<input id="price" type="number" value="150"></label>
+ <label>ож. мин<input id="wait" type="number" value="5"></label>
+ <button class="act" id="save">💾 Файл</button>
+ <button id="load">📂 Загрузить</button>
+ <button id="reset">Сброс</button>
+</div>
+<div id="map"></div>
+<div id="legend">
+ <b>Легенда</b><br>
+ <span class="sw" style="background:#1565c0"></span>дорога (есть такси)<br>
+ <span class="sw" style="background:#d9a05b"></span>пешком<br>
+ <span class="sw" style="background:#e8590c;height:5px"></span>маршрут<br>
+ <span class="sw" style="background:#c62828;border-radius:50%;width:12px;height:12px"></span>дом &nbsp;● школа &nbsp;● магазин
+</div>
+<div id="msg"></div>
+<div id="panel"></div>
+<input type="file" id="fileinp" accept=".json" style="display:none">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+const DEFAULT_DATA = {"nodes": [[0, "Аптека «Планета здоровья»", "магазин", 61.7399, 75.5943], [1, "Озон", "выдача", 61.7398, 75.594], [2, "ТЦ «Рустам»", "торг", 61.74, 75.5935], [3, "Администрация города", "официальный", 61.74, 75.5932], [4, "Школа №2", "школа", 61.7402, 75.5915], [5, "Бассейн «Дельфин»", "спорт", 61.7403, 75.5912], [6, "ВТБ", "банк", 61.7404, 75.5922], [7, "ДК «Октябрь»", "культура", 61.7406, 75.592], [8, "Церковь", "религия", 61.7408, 75.5918], [9, "Больница", "медицина", 61.7412, 75.5922], [10, "Кафе «Друзья»", "кафе", 61.7397, 75.5937], [11, "Магнит «Югра»", "магазин", 61.7396, 75.5941], [12, "Кафе «Барракуда»", "кафе", 61.7396, 75.5938], [13, "КСК «Нефтяник»", "спорт", 61.7393, 75.5936], [14, "Сбербанк", "банк", 61.7394, 75.5935], [15, "ТЦ «Монетка»", "торг", 61.7395, 75.593], [16, "Сквер «Таёжный»", "парк", 61.7392, 75.5938], [17, "Магнит «Север»", "магазин", 61.7395, 75.5955], [18, "Городской музей", "культура", 61.7396, 75.5958], [19, "ФОК «Сибиряк»", "спорт", 61.7394, 75.5962], [20, "Школа №1", "школа", 61.7387, 75.5955], [21, "Школа искусств", "культура", 61.7388, 75.5958], [22, "Мечеть", "религия", 61.739, 75.596], [23, "Ледовый дворец «Кристалл»", "спорт", 61.7386, 75.5965], [24, "Магнит на ул. Ленина", "магазин", 61.7392, 75.5956], [25, "Школа №4", "школа", 61.7393, 75.5958], [26, "ДОМ", "дом", 61.7398, 75.5945], [27, "Вайлдберриз", "выдача", 61.7401, 75.5936]], "edges": [[0, 1, 6, 9], [1, 2, 5, 7], [2, 3, 3, 5], [3, 4, 2, 3], [4, 5, 1, 2], [5, 6, 2, 3], [6, 7, 2, 3], [7, 8, 2, 3], [8, 9, 8, 12], [10, 11, 1, 2], [12, 11, 1, 2], [11, 1, 7, 10], [13, 14, 2, 3], [14, 15, 5, 7], [16, 13, 2, 3], [15, 9, 6, 9], [17, 18, 2, 3], [18, 19, 10, 14], [20, 21, 5, 7], [21, 22, 3, 5], [22, 23, 4, 6], [24, 25, 12, 17], [17, 24, 3, 5], [18, 2, 4, 6], [19, 8, 4, 6], [25, 19, 2, 3], [20, 4, 9, 13], [21, 7, 9, 13], [22, 8, 9, 13], [23, 9, 10, 14], [11, 4, 5, 7], [1, 10, 6, 9], [2, 10, 4, 6], [26, 0, 1, 2], [26, 17, 10, 14], [26, 20, 13, 19], [2, 27, 1, 2]], "taxiMin": 5, "price": 150, "wait": 5};
+
+<script>
+let D = JSON.parse(JSON.stringify(DEFAULT_DATA));
+const LS='pokachi_data_v1';
+try{const s=localStorage.getItem(LS); if(s) D=JSON.parse(s);}catch(e){}
+const COLORS={'дом':'#c62828','школа':'#f9a825','магазин':'#2e7d32','спорт':'#1565c0','банк':'#6a1b9a','кафе':'#8d6e63','культура':'#ef6c00','медицина':'#d81b60','религия':'#546e7a','торг':'#00897b','парк':'#558b2f','официальный':'#455a64','выдача':'#00acc1','другое':'#757575'};
+const map=L.map('map').setView([61.7398,75.5940],15);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+let markers=[],lines=[],mode='route',sel=[],djs=null,win=null;
+const $=id=>document.getElementById(id);
+function msg(t,ms=2200){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(win);win=setTimeout(()=>m.style.display='none',ms);}
+function season(){return $('season').value==='w';}
+function wmin(e){return season()?e[3]:e[2];}
+function label(n){return D.nodes[n][1];}
+function dijkstra(src){
+ const n=D.nodes.length,dist=Array(n).fill(1e9),prev=Array(n).fill(-1),vis=Array(n).fill(false);
+ dist[src]=0;
+ for(let k=0;k<n;k++){
+  let u=-1,best=1e9; for(let i=0;i<n;i++) if(!vis[i]&&dist[i]<best){best=dist[i];u=i;}
+  if(u<0)break; vis[u]=true;
+  for(const e of D.edges){let v=-1,w=wmin(e);
+   if(e[0]===u)v=e[1]; else if(e[1]===u)v=e[0]; else continue;
+   if(dist[u]+w<dist[v]){dist[v]=dist[u]+w;prev[v]=u;}}
+ }
+ return{dist,prev};
+}
+function pathTo(src,dst){
+ const {dist,prev}=djs;
+ if(dist[dst]>=1e9)return null;
+ const p=[];for(let v=dst;v!==-1;v=prev[v])p.push(v);return p.reverse();
+}
+function drawAll(){
+ markers.forEach(m=>map.removeLayer(m));lines.forEach(l=>map.removeLayer(l));markers=[];lines=[];
+ D.edges.forEach((e,i)=>{
+  const a=D.nodes[e[0]],b=D.nodes[e[1]];
+  const l=L.polyline([[a[3],a[4]],[b[3],b[4]]],{color:'#1565c0',weight:4,opacity:.75}).addTo(map);
+  l.bindTooltip(wmin(e)+' мин',{sticky:true});l._ei=i;lines.push(l);
+  l.on('click',()=>onEdge(i));
+ });
+ D.nodes.forEach(nd=>{
+  const[,,t,lat,lon]=nd;
+  const m=L.marker([lat,lon],{draggable:(mode==='edit'||mode==='add'),icon:L.divIcon({className:'',html:'<div class="pin '+(sel.includes(nd[0])?'pinsel':'')+'" style="width:26px;height:26px;background:'+(COLORS[t]||'#757575')+';font-size:10px">'+(t==='дом'?'🏠':'')+'</div>',iconSize:[26,26],iconAnchor:[13,13]}),autoPan:false}).addTo(map);
+  m.bindTooltip(label(nd[0])+' ('+t+')',{direction:'top',offset:[0,-14]});
+  m.on('click',()=>onNode(nd[0]));
+  m.on('dragend',ev=>{const p=ev.target.getLatLng();nd[3]=+p.lat.toFixed(6);nd[4]=+p.lng.toFixed(6);persist();});
+  markers.push(m);
+ });
+ if(djs&&sel.length===2)highlight();
+}
+function highlight(){
+ lines.forEach(l=>map.removeLayer(l));lines=[];
+ const p=pathTo(sel[0],sel[1]);
+ if(!p){return;}
+ const rest=[];
+ D.edges.forEach((e,i)=>{
+  const a=D.nodes[e[0]],b=D.nodes[e[1]];
+  const l=L.polyline([[a[3],a[4]],[b[3],b[4]]],{color:'#1565c0',weight:4,opacity:.4}).addTo(map);
+  l.bindTooltip(wmin(e)+' мин',{sticky:true});l._ei=i;rest.push(l);
+  l.on('click',()=>onEdge(i));
+ });
+ lines=rest;
+ for(let i=0;i<p.length-1;i++){
+  const a=D.nodes[p[i]],b=D.nodes[p[i+1]];
+  L.polyline([[a[3],a[4]],[b[3],b[4]]],{color:'#e8590c',weight:6,opacity:.95}).addTo(map);
+ }
+}
+function onNode(id){
+ if(mode==='add')return;
+ if(mode==='del'){if(confirm('Удалить точку «'+label(id)+'»?')){D.nodes.splice(id,1);D.edges.forEach(e=>{if(e[0]>id)e[0]--;if(e[1]>id)e[1]--;});D.edges=D.edges.filter(e=>e[0]!==id&&e[1]!==id);sel=[];djs=null;persist();drawAll();}return;}
+ if(mode==='edit'){const nn=prompt('Новое название:',label(id));if(nn){D.nodes[id][1]=nn;persist();drawAll();}return;}
+ if(mode==='conn'){
+  if(sel.length===0){sel=[id];msg('Теперь вторая точка');drawAll();}
+  else if(sel.length===1&&sel[0]!==id){
+   const w=prompt('Минут пешком (лето):','10');if(w===null){sel=[];drawAll();return;}
+   D.edges.push([sel[0],id,Math.max(1,+w||10),Math.ceil((+w||10)*1.4)]);sel=[];persist();drawAll();msg('Связь добавлена');
+  }return;
+ }
+ if(mode==='route'){
+  if(sel.length<2){if(!sel.includes(id)){sel.push(id);msg(sel.length===1?'Теперь вторая точка':'');drawAll();}
+   if(sel.length===2){djs=dijkstra(sel[0]);showResult();drawAll();}}
+  else{sel=[id];djs=null;$('panel').style.display='none';drawAll();}
+ }
+}
+function onEdge(i){
+ if(mode==='del'){D.edges.splice(i,1);persist();drawAll();msg('Связь удалена');return;}
+ if(mode==='edit'||mode==='conn'){
+  const e=D.edges[i];const w=prompt('Минут пешком (лето):',e[2]);if(w===null)return;
+  e[2]=Math.max(1,+w||10);e[3]=Math.ceil(e[2]*1.4);persist();drawAll();msg('Обновлено');return;
+ }
+}
+function showResult(){
+ const [a,b]=sel;const p=pathTo(a,b);
+ const panel=$('panel');panel.style.display='block';
+ if(!p){panel.innerHTML='<h3>Нет пути</h3><p style="font-size:13px">Точки не связаны — добавьте связи в режиме «+ Связь».</p>';return;}
+ let walk=0;for(let i=0;i<p.length-1;i++){const u=p[i],v=p[i+1];const e=D.edges.find(x=>(x[0]===u&&x[1]===v)||(x[0]===v&&x[1]===u));if(e)walk+=wmin(e);}
+ const wait=+$('wait').value||0,price=+$('price').value||0,taxiT=wait+ +D.taxiMin;
+ const save=Math.max(0,walk-taxiT);
+ const v=walk<=taxiT?'walk':'taxi';
+ const namesPath=p.map(x=>label(x)).join(' → ');
+ panel.innerHTML='<h3>'+label(a)+' → '+label(b)+'</h3>'+
+  '<div class="row"><span>Пешком ('+(season()?'зима':'лето')+')</span><b>'+walk+' мин</b></div>'+
+  '<div class="row"><span>Такси (+ожидание '+wait+' мин)</span><b>'+taxiT+' мин</b></div>'+
+  '<div class="row"><span>Стоимость такси</span><b>'+price+' ₽</b></div>'+
+  '<div class="row"><span>Экономия времени</span><b>'+save+' мин</b></div>'+
+  (save>0?'<div class="row"><span>Цена минуты экономии</span><b>'+(price/save).toFixed(0)+' ₽/мин</b></div>':'')+
+  '<div id="verdict" class="'+v+'">'+(v==='walk'?'🚶 Идти пешком — быстрее или так же':'🚕 Есть смысл ехать на такси')+'</div>'+
+  '<p style="font-size:12px;color:#555">'+namesPath+'</p>'+
+  '<div class="taxibtns"><a href="https://avtoliga.org" target="_blank">🚕 Вызвать такси — АвтоЛига</a>'+
+  '<a class="store" href="https://play.google.com/store/apps/details?id=ru.x_cab" target="_blank">Приложение АвтоЛиги — Google Play</a>'+
+  '<a class="store" href="https://www.rustore.ru/catalog/app/ru.x_cab" target="_blank">Приложение АвтоЛиги — RuStore</a></div>';
+}
+function persist(){try{localStorage.setItem(LS,JSON.stringify(D));}catch(e){}}
+document.querySelectorAll('#bar button[data-m]').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('#bar button[data-m]').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+ mode=b.dataset.m;sel=[];djs=null;$('panel').style.display='none';
+ const m=markers[0]?Object.values(map._layers).find(l=>l instanceof L.Marker):null;
+ markers.forEach(mk=>mk.setDraggable(mode==='edit'||mode==='add'));
+ msg({route:'Режим маршрут: выберите две точки',add:'Кликните по карте — добавится точка',conn:'Выберите две точки для связи',edit:'Правка: клик по точке/линии; точки можно таскать',del:'Удаление: клик по точке или линии'}[mode],2500);
+ drawAll();
+});
+map.on('click',e=>{
+ if(mode!=='add')return;
+ const nm=prompt('Название точки:');if(!nm)return;
+ const tp=prompt('Тип (школа/магазин/спорт/кафе/банк...):','другое')||'другое';
+ D.nodes.push([D.nodes.length,nm,tp,+e.lat.toFixed(6),+e.lng.toFixed(6)]);persist();drawAll();msg('Точка добавлена');
+});
+$('season').onchange=()=>{djs=sel.length===2?dijkstra(sel[0]):djs;$('panel').style.display='none';sel=[];djs=null;drawAll();};
+['price','wait'].forEach(id=>$(id).oninput=()=>{persist();if(djs&&sel.length===2)showResult();});
+$('save').onclick=()=>{const bl=new Blob([JSON.stringify(D,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='pokachi_data.json';a.click();};
+$('load').onclick=()=>$('fileinp').click();
+$('fileinp').onchange=ev=>{const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{D=JSON.parse(r.result);persist();drawAll();msg('Данные загружены');}catch(e){msg('Ошибка файла');}};r.readAsText(f);};
+$('reset').onclick=()=>{if(confirm('Вернуть исходные данные?')){D=JSON.parse(JSON.stringify(DEFAULT_DATA));persist();drawAll();}};
+drawAll();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+</script>
+</body>
+</html>

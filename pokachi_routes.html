@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Маршруты Покачи (схема)</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#fafafa}
+#bar{background:#1f2d3d;color:#fff;padding:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button{border:0;border-radius:8px;padding:6px 9px;font-size:12px;cursor:pointer;background:#39516d;color:#fff}
+button.on{background:#e8590c}
+select,input{border:0;border-radius:6px;padding:5px;font-size:12px;width:56px}
+label{font-size:11px}
+#wrap{position:relative}
+svg{display:block;background:#eef3ee}
+#panel{position:absolute;right:8px;top:8px;background:#fff;border-radius:10px;padding:10px;box-shadow:0 3px 10px rgba(0,0,0,.25);font-size:13px;width:230px;display:none}
+#panel .row{display:flex;justify-content:space-between;padding:2px 0}
+#verdict{margin:6px 0;padding:6px;border-radius:6px;font-weight:600}
+#msg{position:absolute;top:52px;left:50%;transform:translateX(-50%);background:#1f2d3d;color:#fff;padding:6px 12px;border-radius:16px;font-size:12px;display:none}
+a.tl{display:block;text-align:center;background:#c62828;color:#fff;text-decoration:none;padding:8px;border-radius:8px;margin-top:6px;font-weight:600}
+text{font-size:11px;fill:#222;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="bar">
+ <b style="font-size:13px">Покачи — граф</b>
+ <button data-m="route" class="on">Маршрут</button>
+ <button data-m="conn">+ Связь</button>
+ <button data-m="del">Удалить</button>
+ <select id="season"><option value="s">Лето</option><option value="w">Зима</option></select>
+ <label>₽<input id="price" type="number" value="150"></label>
+ <label>ож.<input id="wait" type="number" value="5"></label>
+</div>
+<div id="wrap"><svg id="svg"></svg><div id="panel"></div><div id="msg"></div></div>
+const DEFAULT_DATA = {"nodes": [[0, "Аптека «Планета здоровья»", "магазин", 61.7399, 75.5943], [1, "Озон", "выдача", 61.7398, 75.594], [2, "ТЦ «Рустам»", "торг", 61.74, 75.5935], [3, "Администрация города", "официальный", 61.74, 75.5932], [4, "Школа №2", "школа", 61.7402, 75.5915], [5, "Бассейн «Дельфин»", "спорт", 61.7403, 75.5912], [6, "ВТБ", "банк", 61.7404, 75.5922], [7, "ДК «Октябрь»", "культура", 61.7406, 75.592], [8, "Церковь", "религия", 61.7408, 75.5918], [9, "Больница", "медицина", 61.7412, 75.5922], [10, "Кафе «Друзья»", "кафе", 61.7397, 75.5937], [11, "Магнит «Югра»", "магазин", 61.7396, 75.5941], [12, "Кафе «Барракуда»", "кафе", 61.7396, 75.5938], [13, "КСК «Нефтяник»", "спорт", 61.7393, 75.5936], [14, "Сбербанк", "банк", 61.7394, 75.5935], [15, "ТЦ «Монетка»", "торг", 61.7395, 75.593], [16, "Сквер «Таёжный»", "парк", 61.7392, 75.5938], [17, "Магнит «Север»", "магазин", 61.7395, 75.5955], [18, "Городской музей", "культура", 61.7396, 75.5958], [19, "ФОК «Сибиряк»", "спорт", 61.7394, 75.5962], [20, "Школа №1", "школа", 61.7387, 75.5955], [21, "Школа искусств", "культура", 61.7388, 75.5958], [22, "Мечеть", "религия", 61.739, 75.596], [23, "Ледовый дворец «Кристалл»", "спорт", 61.7386, 75.5965], [24, "Магнит на ул. Ленина", "магазин", 61.7392, 75.5956], [25, "Школа №4", "школа", 61.7393, 75.5958], [26, "ДОМ", "дом", 61.7398, 75.5945], [27, "Вайлдберриз", "выдача", 61.7401, 75.5936]], "edges": [[0, 1, 6, 9], [1, 2, 5, 7], [2, 3, 3, 5], [3, 4, 2, 3], [4, 5, 1, 2], [5, 6, 2, 3], [6, 7, 2, 3], [7, 8, 2, 3], [8, 9, 8, 12], [10, 11, 1, 2], [12, 11, 1, 2], [11, 1, 7, 10], [13, 14, 2, 3], [14, 15, 5, 7], [16, 13, 2, 3], [15, 9, 6, 9], [17, 18, 2, 3], [18, 19, 10, 14], [20, 21, 5, 7], [21, 22, 3, 5], [22, 23, 4, 6], [24, 25, 12, 17], [17, 24, 3, 5], [18, 2, 4, 6], [19, 8, 4, 6], [25, 19, 2, 3], [20, 4, 9, 13], [21, 7, 9, 13], [22, 8, 9, 13], [23, 9, 10, 14], [11, 4, 5, 7], [1, 10, 6, 9], [2, 10, 4, 6], [26, 0, 1, 2], [26, 17, 10, 14], [26, 20, 13, 19], [2, 27, 1, 2]], "taxiMin": 5, "price": 150, "wait": 5};
+
+<script>
+let D=JSON.parse(JSON.stringify(DEFAULT_DATA));
+const COLORS={'дом':'#c62828','школа':'#f9a825','магазин':'#2e7d32','спорт':'#1565c0','банк':'#6a1b9a','кафе':'#8d6e63','культура':'#ef6c00','медицина':'#d81b60','религия':'#546e7a','торг':'#00897b','парк':'#558b2f','официальный':'#455a64','выдача':'#00acc1','другое':'#757575'};
+const svg=document.getElementById('svg');
+let mode='route',sel=[],djs=null,pathE=new Set();
+const $=id=>document.getElementById(id);
+function proj(){ // проецируем координаты в пиксели
+ const la=D.nodes.map(n=>n[3]),lo=D.nodes.map(n=>n[4]);
+ const la0=Math.min(...la),la1=Math.max(...la),lo0=Math.min(...lo),lo1=Math.max(...lo);
+ const W=Math.min(900,window.innerWidth-10),H=Math.min(640,window.innerHeight-60);
+ const loM=Math.max(...lo),laM=Math.max(...la);
+ const s=Math.min(W/(loM-lo0||1),H/(laM-la0||1))*0.9;
+ return {la0,lo0,s,W,H};
+}
+function draw(){
+ const {la0,lo0,s,W,H}=proj();
+ svg.setAttribute('width',W);svg.setAttribute('height',H);
+ const loM=Math.max(...D.nodes.map(n=>n[4])),laM=Math.max(...D.nodes.map(n=>n[3]));
+ const px=n=>[ (n[4]-lo0)*s+(W-(loM-lo0)*s)/2, (laM-n[3])*s+(H-(laM-la0)*s)/2 ];
+ let h='';
+ D.edges.forEach((e,i)=>{
+  const a=px(D.nodes[e[0]]),b=px(D.nodes[e[1]]);
+  const inP=pathE.has(i);
+  h+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+(inP?'#e8590c':'#1565c0')+'" stroke-width="'+(inP?5:2.5)+'" opacity="'+(inP?1:.6)+'" data-e="'+i+'" style="cursor:pointer"/>';
+  h+='<text x="'+((a[0]+b[0])/2)+'" y="'+((a[1]+b[1])/2-3)+'" text-anchor="middle" font-size="10" fill="'+(inP?'#b34700':'#1565c0')+'">'+wmin(e)+'</text>';
+ });
+ D.nodes.forEach(n=>{
+  const p=px(n);const c=COLORS[n[2]]||'#757575';
+  h+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(sel.includes(n[0])?10:7)+'" fill="'+c+'" stroke="'+(sel.includes(n[0])?'#e8590c':'#fff')+'" stroke-width="2.5" data-n="'+n[0]+'" style="cursor:pointer"/>';
+  h+='<text x="'+p[0]+'" y="'+(p[1]-12)+'" text-anchor="middle" font-weight="bold">'+esc(n[1])+'</text>';
+ });
+ svg.innerHTML=h;
+ svg.querySelectorAll('[data-n]').forEach(c=>c.onclick=()=>onNode(+c.dataset.n));
+ svg.querySelectorAll('[data-e]').forEach(l=>l.onclick=()=>onEdge(+l.dataset.e));
+}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function wmin(e){return $('season').value==='w'?e[3]:e[2];}
+function pHas(e){return false;}
+function dijkstra(src){
+ const n=D.nodes.length,dist=Array(n).fill(1e9),prev=Array(n).fill(-1),vis=Array(n).fill(false);
+ dist[src]=0;
+ for(let k=0;k<n;k++){let u=-1,b=1e9;for(let i=0;i<n;i++)if(!vis[i]&&dist[i]<b){b=dist[i];u=i;}if(u<0)break;vis[u]=true;
+  for(const e of D.edges){let v=-1;if(e[0]===u)v=e[1];else if(e[1]===u)v=e[0];else continue;
+   if(dist[u]+wmin(e)<dist[v]){dist[v]=dist[u]+wmin(e);prev[v]=u;}}}
+ return{dist,prev};
+}
+function pathTo(a,b){const{dist,prev}=djs;if(dist[b]>=1e9)return null;const p=[];for(let v=b;v!==-1;v=prev[v])p.push(v);return p.reverse();}
+function onNode(id){
+ if(mode==='route'){
+  if(sel.length<2){if(!sel.includes(id))sel.push(id);if(sel.length===2){djs=dijkstra(sel[0]);show();}draw();}
+  else{sel=[id];djs=null;pathE=new Set();$('panel').style.display='none';draw();}
+ }else if(mode==='conn'){
+  if(sel.length===0){sel=[id];draw();msg('Теперь вторая точка');}
+  else if(sel.length===1&&sel[0]!==id){const w=prompt('Минут пешком (лето):','10');if(w===null){sel=[];draw();return;}
+   D.edges.push([sel[0],id,Math.max(1,+w||10),Math.ceil((+w||10)*1.4)]);sel=[];draw();msg('Добавлено');}
+ }else if(mode==='del'){
+  D.nodes.splice(id,1);D.edges.forEach(e=>{if(e[0]>id)e[0]--;if(e[1]>id)e[1]--;});D.edges=D.edges.filter(e=>e[0]!==id&&e[1]!==id);sel=[];djs=null;draw();
+ }
+}
+function onEdge(i){if(mode==='del'){D.edges.splice(i,1);sel=[];djs=null;draw();}}
+function show(){
+ const[a,b]=sel,p=pathTo(a,b),pn=$('panel');pn.style.display='block';pathE=new Set();
+ if(p){for(let i=0;i<p.length-1;i++){const u=p[i],v=p[i+1];D.edges.forEach((e,ei)=>{if((e[0]===u&&e[1]===v)||(e[0]===v&&e[1]===u))pathE.add(ei);});}}}
+ if(!p){pn.innerHTML='<b>Нет пути</b>';return;}
+ let walk=0;for(let i=0;i<p.length-1;i++){const u=p[i],v=p[i+1];const e=D.edges.find(x=>(x[0]===u&&x[1]===v)||(x[0]===v&&x[1]===u));if(e)walk+=wmin(e);}
+ const wait=+$('wait').value||0,price=+$('price').value||0,taxiT=wait+5,save=Math.max(0,walk-taxiT);
+ pn.innerHTML='<b>'+D.nodes[a][1]+' → '+D.nodes[b][1]+'</b>'+
+  '<div class="row"><span>Пешком</span><b>'+walk+' мин</b></div>'+
+  '<div class="row"><span>Такси+ожид.</span><b>'+taxiT+' мин</b></div>'+
+  '<div class="row"><span>Цена</span><b>'+price+' ₽</b></div>'+
+  '<div class="row"><span>Экономия</span><b>'+save+' мин</b></div>'+
+  '<div id="verdict" style="background:'+(walk<=taxiT?'#e6f4ea':'#fff3e0')+'">'+(walk<=taxiT?'🚶 Пешком':'🚕 Такси')+'</div>'+
+  '<a class="tl" href="https://avtoliga.org" target="_blank">🚕 Вызвать — АвтоЛига</a>';
+}
+function msg(t,ms=2000){const m=$('msg');m.textContent=t;m.style.display='block';setTimeout(()=>m.style.display='none',ms);}
+document.querySelectorAll('#bar button[data-m]').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('#bar button[data-m]').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+ mode=b.dataset.m;sel=[];djs=null;pathE=new Set();$('panel').style.display='none';
+ msg({route:'Выберите две точки',conn:'Выберите две точки',del:'Клик по точке/линии удаляет её'}[mode]);draw();
+});
+$('season').onchange=()=>{if(djs&&sel.length===2)show();draw();};
+['price','wait'].forEach(id=>$(id).oninput=()=>{if(djs&&sel.length===2)show();});
+window.onresize=draw;
+draw();
+</script>
+</body>
+</html>
