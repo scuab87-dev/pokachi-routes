@@ -1,1 +1,26 @@
-{"name": "Маршруты Покачи", "short_name": "Маршруты", "start_url": "./", "display": "standalone", "background_color": "#ffffff", "theme_color": "#1f2733", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"}]}
+{
+  "name": "Маршруты Покачей",
+  "short_name": "Маршруты",
+  "description": "Граф маршрутов Покачей: пешком и на такси, лето и зима, погода",
+  "lang": "ru",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a1f3d",
+  "theme_color": "#0a1f3d",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
