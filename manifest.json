@@ -1,20 +1,20 @@
 {
-  "name": "Маршруты Покачи",
-  "short_name": "Покачи",
-  "start_url": "./index.html",
-  "display": "standalone",
-  "background_color": "#f2f4f7",
-  "theme_color": "#1f2d3d",
-  "icons": [
-    {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
-  ]
+ "name": "Маршруты Покачи",
+ "short_name": "Покачи",
+ "start_url": "./index.html",
+ "display": "standalone",
+ "background_color": "#ffffff",
+ "theme_color": "#253341",
+ "icons": [
+  {
+   "src": "icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
 }
