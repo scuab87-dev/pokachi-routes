@@ -1,10 +1,12 @@
 {
   "name": "Маршруты Покачей",
   "short_name": "Маршруты",
-  "start_url": "./index.html",
+  "description": "Граф города Покачи: время пешком и на такси, лето и зима",
+  "start_url": "./",
   "display": "standalone",
-  "background_color": "#1a237e",
-  "theme_color": "#0d47a1",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#1e3a8a",
   "icons": [
     {
       "src": "icon-192.png",

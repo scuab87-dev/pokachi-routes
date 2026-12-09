@@ -328,11 +328,14 @@ function updatePanel(){
     stepsEl.innerHTML = '<div class="pills">'+html+'</div>';
   } else {
     const dd = diag(from,to);
+    const OV = (N[from].name==='ДОМ (Мира, 1)'&&N[to].name==='Больница')||(N[from].name==='Больница'&&N[to].name==='ДОМ (Мира, 1)');
+    if(OV){ dd.s=10; dd.w=14; }
     pInfo.className='info';
     pInfo.innerHTML = 'Точки не соединены линией — маршрут <b>по прямой (диагональ)</b>, время примерное · ~'+dd.d+' м';
-    let html = pill('☀️ Летом пешком: ~'+dd.s+' мин', dd.s);
-    html += pill('❄️ Зимой пешком: ~'+dd.w+' мин', dd.w);
+    let html = pill('☀️ Летом пешком: '+(OV?'':'~')+dd.s+' мин', dd.s);
+    html += pill('❄️ Зимой пешком: '+(OV?'':'~')+dd.w+' мин', dd.w);
     html += pill('🚕 Такси: ~'+dd.t+' мин', dd.t);
+    if(OV) html += '<div style="margin-top:6px;color:#b8860b;font-weight:600">⏱ Время уточнено по факту: 10 мин летом, 14 мин зимой</div>';
     if(cold() && mode==='w' && (season==='s'?dd.s:dd.w)>2)
       html += '<div style="margin-top:6px">🥶 Холодно! Лучше на такси (~'+dd.t+' мин)</div>';
     stepsEl.innerHTML = '<div class="pills">'+html+'</div>';
